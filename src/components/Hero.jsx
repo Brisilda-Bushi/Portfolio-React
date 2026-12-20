@@ -1,25 +1,9 @@
-import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { styles } from "../styles";
 import AvatarCanvas from "./canvas/AvatarCanvas";
 import { useTranslation } from "react-i18next";
 
 const Hero = () => {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 800px)");
-
-    setIsMobile(mediaQuery.matches);
-
-    const handleMediaQueryChange = (event) => {
-      setIsMobile(event.matches);
-    };
-
-    return () => {
-      mediaQuery.addEventListener("change", handleMediaQueryChange);
-    };
-  }, []);
 
   const { t } = useTranslation();
 

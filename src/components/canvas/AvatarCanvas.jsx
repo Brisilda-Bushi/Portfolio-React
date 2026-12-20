@@ -1,6 +1,6 @@
-/* eslint-disable react/prop-types */
-/* eslint-disable react/no-unknown-property */
-import React, { Suspense, useState, useEffect } from "react";
+ 
+ 
+import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Preload } from "@react-three/drei";
 import Avatar from "./Avatar";
@@ -9,20 +9,6 @@ import { Computers } from "./Computers";
 import CanvasLoader from "../Loader";
 
 const AvatarCanvas = () => {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 800px)");
-
-    setIsMobile(mediaQuery.matches);
-
-    const handleMediaQueryChange = (event) => {
-      setIsMobile(event.matches);
-    };
-
-    return () => {
-      mediaQuery.addEventListener("change", handleMediaQueryChange);
-    };
-  }, []);
   return (
     <Canvas shadows camera={{ position: [0, 2, 5], fov: 30 }}>
       <Suspense fallback={<CanvasLoader />}>

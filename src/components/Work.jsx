@@ -1,4 +1,3 @@
-import React from "react";
 import {
   VerticalTimeline,
   VerticalTimelineElement
@@ -6,7 +5,7 @@ import {
 import { motion } from "framer-motion";
 import "react-vertical-timeline-component/style.min.css";
 import { styles } from "../styles";
-import { allData } from "../constants";
+import { useAllData } from "../constants";
 import { SectionWrapper } from "../hoc";
 import { textVariant } from "../utils/motion";
 import { useTranslation } from "react-i18next";
@@ -50,7 +49,7 @@ const WorkCard = ({ experience }) => (
 );
 
 const Work = () => {
-  const { experiences } = allData();
+  const { experiences } = useAllData();
   const { t } = useTranslation();
   return (
     <>

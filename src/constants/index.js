@@ -32,7 +32,7 @@ import {
 } from "../assets";
 import { useTranslation } from "react-i18next";
 
-export const allData = () => {
+export const useAllData = () => {
   const { t } = useTranslation();
   return {
     navLinks: [

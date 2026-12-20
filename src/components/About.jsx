@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
 import Tilt from "react-parallax-tilt";
 import { motion } from "framer-motion";
 import { styles } from "../styles";
-import { allData } from "../constants";
+import { useAllData } from "../constants";
 import { fadeIn, textVariant } from "../utils/motion";
 import { SectionWrapper } from "../hoc";
 import { useTranslation } from "react-i18next";
@@ -10,12 +9,6 @@ import { useTranslation } from "react-i18next";
 // Assuming fadeIn is imported
 
 const ServiceCard = ({ index, title, icon }) => {
-  const [hasAnimated, setHasAnimated] = useState(false);
-
-  // Trigger animation only on first mount
-  useEffect(() => {
-    setHasAnimated(true);
-  }, []);
 
   return (
     <Tilt className="xs:w-[250px] w-full">
@@ -41,7 +34,7 @@ const ServiceCard = ({ index, title, icon }) => {
 };
 
 const About = () => {
-  const { services } = allData();
+  const { services } = useAllData();
   const { t } = useTranslation();
   return (
     <>

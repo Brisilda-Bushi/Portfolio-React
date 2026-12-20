@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { styles } from "../styles";
-import { allData } from "../constants";
+import { useAllData } from "../constants";
 import { logo, menu, close } from "../assets";
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
@@ -9,24 +9,8 @@ import { useTranslation } from "react-i18next";
 const Navbar = () => {
   const [active, setActive] = useState("");
   const [toggle, setToggle] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const { navLinks } = allData();
+  const { navLinks } = useAllData();
   const [selectedLanguage, setSelectedLanguage] = useState("en");
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollTop = window.scrollY;
-      if (scrollTop > 100) {
-        setScrolled(true);
-      } else {
-        setScrolled(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const { t } = useTranslation();
 

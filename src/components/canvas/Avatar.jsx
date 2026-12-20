@@ -1,20 +1,12 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef } from "react";
 import { useGLTF, useFBX, useAnimations } from "@react-three/drei";
 
 export default function Avatar(props) {
   const group = useRef();
 
-  // Memoize GLTF loading to prevent reloading on every render
-  const { nodes, materials } = useMemo(
-    () => useGLTF("../../models/65a93fb9ac2d7748c2c1f3b4.glb"),
-    []
-  );
-
-  // Memoize FBX loading to prevent reloading on every render
-  const typingAnimation = useMemo(
-    () => useFBX("../../animations/Typing.fbx"),
-    []
-  );
+  // useGLTF / useFBX cache loaded assets, so they don't reload on re-render
+  const { nodes, materials } = useGLTF("../../models/65a93fb9ac2d7748c2c1f3b4.glb");
+  const typingAnimation = useFBX("../../animations/Typing.fbx");
 
   // Rename animation clip for consistency
   typingAnimation.animations[0].name = "Typing";

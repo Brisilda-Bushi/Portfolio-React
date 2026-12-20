@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { BallCanvas } from "./canvas";
 import { SectionWrapper } from "../hoc";
-import { allData } from "../constants";
+import { useAllData } from "../constants";
 import Tilt from "react-parallax-tilt";
 import { motion } from "framer-motion";
 import { fadeIn } from "../utils/motion";
 
 const Tech = () => {
   const [isMobile, setIsMobile] = useState(false);
-  const { technologies } = allData();
+  const { technologies } = useAllData();
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 800px)");
@@ -24,7 +24,7 @@ const Tech = () => {
     };
   }, []);
 
-  const TechCard = ({ index, title, icon }) => {
+  const TechCard = ({ title, icon }) => {
     return (
       <>
         <div

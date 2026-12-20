@@ -1,16 +1,15 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Tilt from "react-parallax-tilt";
 import { motion } from "framer-motion";
 import { styles } from "../styles";
 import { github } from "../assets";
 import { website } from "../assets";
 import { SectionWrapper } from "../hoc";
-import { allData } from "../constants";
+import { useAllData } from "../constants";
 import { fadeIn, textVariant } from "../utils/motion";
 import { useTranslation } from "react-i18next";
 
 const ProjectCard = ({
-  index,
   name,
   description,
   tags,
@@ -31,7 +30,7 @@ const ProjectCard = ({
         />
         <div className="absolute inset-0 flex justify-between m-3 card-img_hover">
           <div
-            onClick={() => window.open(web_code_link, "_blank")}
+            onClick={() => window.open(web_code_link, "_blank", "noopener,noreferrer")}
             className="black-gradient w-10 h-10 rounded-full flex justify-center items-center cursor-pointer"
           >
             <img
@@ -41,7 +40,7 @@ const ProjectCard = ({
             />
           </div>
           <div
-            onClick={() => window.open(source_code_link, "_blank")}
+            onClick={() => window.open(source_code_link, "_blank", "noopener,noreferrer")}
             className="black-gradient w-10 h-10 rounded-full flex justify-center items-center cursor-pointer"
           >
             <img
@@ -70,14 +69,7 @@ const ProjectCard = ({
 
 const Projects = () => {
   const [isMobile, setIsMobile] = useState(false);
-  const { projects } = allData();
-
-  const [hasAnimated, setHasAnimated] = useState(false);
-
-  // Trigger animation only on first mount
-  useEffect(() => {
-    setHasAnimated(true);
-  }, []);
+  const { projects } = useAllData();
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 800px)");

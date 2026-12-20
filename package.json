@@ -14,7 +14,7 @@
     "prettier-format": "prettier --config .prettierrc 'src/**/*.jsx' --write"
   },
   "dependencies": {
-    "@emailjs/browser": "^3.11.0",
+    "@emailjs/browser": "^5.0.3",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.13.5",
     "framer-motion": "^10.12.21",

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import emailjs from "@emailjs/browser";
 import { styles } from "../styles";
@@ -9,19 +9,92 @@ import {
   serviceEmail,
   templateEmail,
   personalEmail,
-  keyEmail
+  keyEmail,
+  recaptchaSiteKey
 } from "../../config";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 
+const RECAPTCHA_SRC = "https://www.google.com/recaptcha/api.js?render=explicit";
+const SEND_THROTTLE_MS = 60 * 1000;
+
+const toastOptions = {
+  position: "top-center",
+  autoClose: 5000,
+  hideProgressBar: true,
+  closeOnClick: true,
+  pauseOnHover: true,
+  draggable: true,
+  progress: undefined,
+  theme: "dark"
+};
+
+const emptyForm = { name: "", email: "", message: "" };
+
+// Load the reCAPTCHA script once, shared by every render of the form
+let recaptchaLoader;
+const loadRecaptcha = () => {
+  if (window.grecaptcha?.render) return Promise.resolve(window.grecaptcha);
+  if (!recaptchaLoader) {
+    recaptchaLoader = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = RECAPTCHA_SRC;
+      script.async = true;
+      script.defer = true;
+      script.onload = () =>
+        window.grecaptcha.ready(() => resolve(window.grecaptcha));
+      script.onerror = () => {
+        recaptchaLoader = undefined;
+        reject(new Error("Failed to load reCAPTCHA"));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return recaptchaLoader;
+};
+
 const Contact = () => {
   const formRef = useRef();
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    message: ""
-  });
+  const recaptchaRef = useRef(null);
+  const widgetIdRef = useRef(null);
+  const [form, setForm] = useState(emptyForm);
+  // Honeypot: hidden from people, bots tend to fill every field
+  const [website, setWebsite] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!recaptchaSiteKey) {
+      console.error("VITE_RECAPTCHA_SITE_KEY is not set");
+      return;
+    }
+    let cancelled = false;
+    loadRecaptcha()
+      .then((grecaptcha) => {
+        if (cancelled || !recaptchaRef.current || widgetIdRef.current !== null)
+          return;
+        widgetIdRef.current = grecaptcha.render(recaptchaRef.current, {
+          sitekey: recaptchaSiteKey,
+          theme: "dark",
+          callback: (token) => setCaptchaToken(token),
+          "expired-callback": () => setCaptchaToken(""),
+          "error-callback": () => setCaptchaToken("")
+        });
+      })
+      .catch((error) => console.error(error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // A reCAPTCHA token can only be verified once, so reset after every attempt
+  const resetCaptcha = () => {
+    if (widgetIdRef.current !== null) {
+      window.grecaptcha?.reset(widgetIdRef.current);
+    }
+    setCaptchaToken("");
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -30,6 +103,23 @@ const Contact = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (website) {
+      // Bot filled the honeypot: pretend it worked, send nothing
+      toast.success(
+        "Thank you, I will get back to you as soon as possible!",
+        toastOptions
+      );
+      setForm(emptyForm);
+      setWebsite("");
+      return;
+    }
+
+    if (!captchaToken) {
+      toast.error("Please confirm that you are not a robot.", toastOptions);
+      return;
+    }
+
     setLoading(true);
 
     emailjs
@@ -37,49 +127,39 @@ const Contact = () => {
         serviceEmail,
         templateEmail,
         {
-          from_name: form.name,
+          from_name: form.name.trim(),
           to_name: "Brisilda",
-          from_email: form.email,
+          from_email: form.email.trim(),
           to_email: personalEmail,
-          message: form.message
+          message: form.message.trim(),
+          "g-recaptcha-response": captchaToken
         },
-        keyEmail
+        {
+          publicKey: keyEmail,
+          blockHeadless: true,
+          limitRate: { id: "contact-form", throttle: SEND_THROTTLE_MS }
+        }
       )
       .then(
         () => {
           setLoading(false);
+          resetCaptcha();
           toast.success(
             "Thank you, I will get back to you as soon as possible!",
-            {
-              position: "top-center",
-              autoClose: 5000,
-              hideProgressBar: true,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: "dark"
-            }
+            toastOptions
           );
-          setForm({
-            name: "",
-            email: "",
-            message: ""
-          });
+          setForm(emptyForm);
         },
         (error) => {
           setLoading(false);
-          console.log(error);
-          toast.error("Something went wrong. Try again later!", {
-            position: "top-center",
-            autoClose: 5000,
-            hideProgressBar: true,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-            theme: "dark"
-          });
+          resetCaptcha();
+          console.error(error);
+          toast.error(
+            error?.status === 429
+              ? "Please wait a minute before sending another message."
+              : "Something went wrong. Try again later!",
+            toastOptions
+          );
         }
       );
   };
@@ -106,6 +186,8 @@ const Contact = () => {
             <input
               type="text"
               name="name"
+              required
+              maxLength={100}
               value={form.name}
               onChange={handleChange}
               placeholder={t("What's your name?")}
@@ -119,6 +201,8 @@ const Contact = () => {
             <input
               type="email"
               name="email"
+              required
+              maxLength={254}
               value={form.email}
               onChange={handleChange}
               placeholder={t("What's your email?")}
@@ -132,6 +216,8 @@ const Contact = () => {
             <textarea
               rows="7"
               name="message"
+              required
+              maxLength={5000}
               value={form.message}
               onChange={handleChange}
               placeholder={t("What do you want to say?")}
@@ -139,8 +225,22 @@ const Contact = () => {
             />
           </label>
 
+          <input
+            type="text"
+            name="website"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="absolute -left-[9999px] w-px h-px opacity-0"
+          />
+
+          <div ref={recaptchaRef} />
+
           <button
             type="submit"
+            disabled={loading}
             className="bg-tertiary py-3 px-8 outline-none w-fit text-white font-bold shadow-md shadow-primary rounded-xl"
           >
             {loading ? t("Sending...") : t("Send")}

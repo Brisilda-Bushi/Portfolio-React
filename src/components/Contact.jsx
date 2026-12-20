@@ -5,6 +5,7 @@ import { styles } from "../styles";
 import { EarthCanvas } from "./canvas";
 import { SectionWrapper } from "../hoc";
 import { slideIn } from "../utils/motion";
+import { checkEmail } from "../utils/validateEmail";
 import {
   serviceEmail,
   templateEmail,
@@ -17,6 +18,8 @@ import { useTranslation } from "react-i18next";
 
 const RECAPTCHA_SRC = "https://www.google.com/recaptcha/api.js?render=explicit";
 const SEND_THROTTLE_MS = 60 * 1000;
+// Google won't accept localhost as a key domain, so skip reCAPTCHA in `yarn dev`
+const recaptchaEnabled = !import.meta.env.DEV;
 
 const toastOptions = {
   position: "top-center",
@@ -64,6 +67,7 @@ const Contact = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!recaptchaEnabled) return;
     if (!recaptchaSiteKey) {
       console.error("VITE_RECAPTCHA_SITE_KEY is not set");
       return;
@@ -101,7 +105,7 @@ const Contact = () => {
     setForm({ ...form, [name]: value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (website) {
@@ -115,12 +119,24 @@ const Contact = () => {
       return;
     }
 
-    if (!captchaToken) {
+    if (recaptchaEnabled && !captchaToken) {
       toast.error("Please confirm that you are not a robot.", toastOptions);
       return;
     }
 
     setLoading(true);
+
+    const emailStatus = await checkEmail(form.email);
+    if (emailStatus !== "ok") {
+      setLoading(false);
+      toast.error(
+        emailStatus === "invalid-format"
+          ? "Please enter a valid email address."
+          : "This email address can't receive emails. Please check it for typos.",
+        toastOptions
+      );
+      return;
+    }
 
     emailjs
       .send(
@@ -132,7 +148,7 @@ const Contact = () => {
           from_email: form.email.trim(),
           to_email: personalEmail,
           message: form.message.trim(),
-          "g-recaptcha-response": captchaToken
+          ...(recaptchaEnabled && { "g-recaptcha-response": captchaToken })
         },
         {
           publicKey: keyEmail,
@@ -236,7 +252,7 @@ const Contact = () => {
             className="absolute -left-[9999px] w-px h-px opacity-0"
           />
 
-          <div ref={recaptchaRef} />
+          {recaptchaEnabled && <div ref={recaptchaRef} />}
 
           <button
             type="submit"
